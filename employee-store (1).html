@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Rewards Store</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1927;
+    --surface2: #242336;
+    --accent: #f6c90e;
+    --accent2: #ff6b6b;
+    --text: #fffffe;
+    --muted: #a7a9be;
+    --border: rgba(255,255,255,0.07);
+    --radius: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 20%, rgba(246,201,14,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(255,107,107,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; }
+
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(15,14,23,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem; letter-spacing: -0.03em; }
+  .logo span { color: var(--accent); }
+
+  .nav-tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 12px; padding: 4px; }
+
+  .nav-tab {
+    padding: 8px 20px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-tab.active { background: var(--accent); color: var(--bg); font-weight: 600; }
+  .nav-tab:hover:not(.active) { color: var(--text); }
+
+  .view { display: none; padding: 40px; max-width: 1200px; margin: 0 auto; }
+  .view.active { display: block; }
+
+  .store-header { margin-bottom: 40px; }
+  .store-header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+  .store-header h1 em { font-style: normal; color: var(--accent); }
+  .store-header p { color: var(--muted); margin-top: 8px; font-size: 1rem; }
+
+  .employee-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px 24px;
+    margin-bottom: 40px;
+    border: 1px solid var(--border);
+  }
+  .employee-bar label { font-size: 0.85rem; color: var(--muted); font-weight: 500; white-space: nowrap; }
+  .employee-bar select {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .points-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(246,201,14,0.1);
+    border: 1px solid rgba(246,201,14,0.3);
+    border-radius: 10px;
+    padding: 10px 18px;
+    white-space: nowrap;
+  }
+  .points-badge .pts-num { font-family: 'Syne', sans-serif; font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+  .points-badge .pts-label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .prize-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+
+  .prize-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+  }
+  .prize-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(246,201,14,0.3);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+  }
+
+  .prize-img {
+    width: 100%; height: 160px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4rem;
+    background: var(--surface2);
+    position: relative; overflow: hidden;
+  }
+  .prize-img::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, transparent 60%, var(--surface));
+  }
+
+  .prize-info { padding: 18px; }
+  .prize-name { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+  .prize-desc { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; line-height: 1.5; }
+  .prize-footer { display: flex; align-items: center; justify-content: space-between; }
+  .prize-cost { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+  .prize-cost span { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
+
+  .redeem-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .redeem-btn:hover { opacity: 0.85; transform: scale(1.03); }
+  .redeem-btn:disabled { background: var(--surface2); color: var(--muted); cursor: not-allowed; transform: none; }
+
+  /* LEADERBOARD */
+  .leaderboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+
+  .lb-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 28px; }
+  .lb-card h2 { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; margin-bottom: 24px; }
+
+  .lb-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-rank { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem; color: var(--muted); width: 24px; text-align: center; }
+  .lb-rank.gold { color: var(--accent); }
+  .lb-rank.silver { color: #c0c0c0; }
+  .lb-rank.bronze { color: #cd7f32; }
+  .lb-name { flex: 1; font-weight: 500; font-size: 0.95rem; }
+  .lb-pts { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent); font-size: 1rem; }
+
+  .bar-wrap { margin-top: 8px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .bar-label { font-size: 0.82rem; color: var(--muted); width: 90px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { flex: 1; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s cubic-bezier(0.16,1,0.3,1); }
+  .bar-val { font-size: 0.82rem; font-family: 'Syne', sans-serif; font-weight: 700; width: 36px; text-align: right; }
+
+  /* HISTORY */
+  .history-section { margin-top: 40px; }
+
+  .history-filters { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .history-filters select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 9px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .history-table { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; }
+  .history-table-header {
+    display: grid;
+    grid-template-columns: 1.8fr 1.5fr 0.8fr 1.4fr;
+    padding: 12px 20px;
+    background: var(--surface2);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .history-row {
+    display: grid;
+    grid-template-columns: 1.8fr 1.5fr 0.8fr 1.4fr;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 0.88rem;
+    align-items: center;
+    transition: background 0.15s;
+  }
+  .history-row:hover { background: var(--surface2); }
+  .history-prize { font-weight: 500; }
+  .history-emp { color: var(--muted); }
+  .history-cost { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent2); }
+  .history-date { color: var(--muted); font-size: 0.82rem; }
+  .history-empty { text-align: center; padding: 48px 20px; color: var(--muted); font-size: 0.95rem; }
+
+  /* ADMIN PASSWORD */
+  .pw-overlay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+  }
+  .pw-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 48px 40px;
+    text-align: center;
+    max-width: 380px;
+    width: 100%;
+  }
+  .pw-box .lock-icon { font-size: 3rem; margin-bottom: 16px; }
+  .pw-box h2 { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; margin-bottom: 8px; }
+  .pw-box p { color: var(--muted); font-size: 0.9rem; margin-bottom: 28px; }
+
+  .pw-input-wrap { position: relative; margin-bottom: 8px; }
+  .pw-input-wrap input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 13px 44px 13px 16px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    text-align: center;
+    letter-spacing: 0.1em;
+    transition: border-color 0.2s;
+  }
+  .pw-input-wrap input:focus { border-color: rgba(246,201,14,0.4); }
+  .pw-input-wrap input.shake { animation: shake 0.4s ease; border-color: var(--accent2) !important; }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  .pw-toggle {
+    position: absolute;
+    right: 12px; top: 50%;
+    transform: translateY(-50%);
+    background: none; border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 4px;
+  }
+  .pw-error { color: var(--accent2); font-size: 0.82rem; margin-bottom: 12px; min-height: 20px; }
+  .pw-hint { color: var(--muted); font-size: 0.78rem; margin-top: 16px; }
+  .pw-hint strong { color: var(--accent); }
+
+  .admin-content { display: none; }
+  .admin-content.unlocked { display: block; }
+
+  .admin-header-bar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    gap: 16px;
+  }
+  .lock-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 8px 16px;
+    border-radius: 9px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s;
+    flex-shrink: 0;
+    margin-top: 8px;
+  }
+  .lock-btn:hover { color: var(--accent2); border-color: rgba(255,107,107,0.3); }
+
+  .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .full-width { grid-column: 1 / -1; }
+
+  .admin-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 28px; }
+  .admin-card h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.05rem; margin-bottom: 20px; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.92rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: rgba(246,201,14,0.4); }
+  .form-group textarea { resize: vertical; min-height: 70px; }
+
+  .btn-primary {
+    width: 100%; padding: 12px; border-radius: 10px; border: none;
+    background: var(--accent); color: var(--bg);
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.95rem;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+
+  .emp-list { display: flex; flex-direction: column; gap: 10px; }
+  .emp-item { display: flex; align-items: center; gap: 12px; background: var(--surface2); border-radius: 10px; padding: 12px 16px; }
+  .emp-item-name { flex: 1; font-weight: 500; font-size: 0.92rem; }
+  .emp-item-pts { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent); font-size: 0.95rem; }
+  .emp-item-pts span { font-size: 0.75rem; color: var(--muted); font-weight: 400; font-family: 'DM Sans', sans-serif; }
+
+  .prize-admin-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .prize-admin-row:last-child { border-bottom: none; }
+  .prize-admin-emoji { font-size: 1.5rem; width: 36px; text-align: center; }
+  .prize-admin-name { flex: 1; font-size: 0.9rem; font-weight: 500; }
+  .prize-admin-cost { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent); font-size: 0.9rem; margin-right: 8px; }
+  .remove-btn {
+    background: rgba(255,107,107,0.1);
+    border: 1px solid rgba(255,107,107,0.2);
+    color: var(--accent2);
+    border-radius: 7px; padding: 4px 10px;
+    font-size: 0.8rem; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.2s;
+  }
+  .remove-btn:hover { background: rgba(255,107,107,0.2); }
+
+  .change-pw-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .change-pw-row input {
+    flex: 1;
+    min-width: 140px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .change-pw-row input:focus { border-color: rgba(246,201,14,0.4); }
+  .change-pw-row button {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .change-pw-row button:hover { border-color: var(--accent); color: var(--accent); }
+
+  .toast {
+    position: fixed;
+    bottom: 32px; right: 32px;
+    background: var(--accent);
+    color: var(--bg);
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.35s cubic-bezier(0.16,1,0.3,1);
+    z-index: 999;
+    box-shadow: 0 8px 30px rgba(246,201,14,0.3);
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { background: var(--accent2); box-shadow: 0 8px 30px rgba(255,107,107,0.3); }
+
+  @media (max-width: 800px) {
+    .admin-grid, .leaderboard-grid { grid-template-columns: 1fr; }
+    nav { padding: 16px 20px; }
+    .view { padding: 24px 20px; }
+    .employee-bar { flex-wrap: wrap; }
+    .history-table-header, .history-row { grid-template-columns: 1.5fr 1.2fr 0.7fr; }
+    .history-table-header > *:last-child, .history-row > *:last-child { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <nav>
+    <div class="logo">Team<span>★</span>Store</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchView('store', this)">🛍 Store</button>
+      <button class="nav-tab" onclick="switchView('leaderboard', this)">🏆 Points</button>
+      <button class="nav-tab" onclick="switchView('admin', this)">⚙️ Admin</button>
+    </div>
+  </nav>
+
+  <!-- STORE -->
+  <div class="view active" id="view-store">
+    <div class="store-header">
+      <h1>Redeem your <em>rewards</em></h1>
+      <p>Earn points, browse prizes, and cash in on your hard work.</p>
+    </div>
+    <div class="employee-bar">
+      <label>Shopping as:</label>
+      <select id="emp-select" onchange="updateSelectedEmployee()">
+        <option value="">— Select your name —</option>
+      </select>
+      <div class="points-badge">
+        <span class="pts-num" id="current-pts">—</span>
+        <span class="pts-label">pts available</span>
+      </div>
+    </div>
+    <div class="section-title">Prize Catalog</div>
+    <div class="prize-grid" id="prize-grid"></div>
+  </div>
+
+  <!-- LEADERBOARD + HISTORY -->
+  <div class="view" id="view-leaderboard">
+    <div class="store-header">
+      <h1>Points <em>overview</em></h1>
+      <p>Leaderboard and full redemption history for your team.</p>
+    </div>
+    <div class="leaderboard-grid">
+      <div class="lb-card">
+        <h2>🏆 Leaderboard</h2>
+        <div id="lb-list"></div>
+      </div>
+      <div class="lb-card">
+        <h2>📊 Points Chart</h2>
+        <div class="bar-wrap" id="bar-chart"></div>
+      </div>
+    </div>
+
+    <div class="history-section">
+      <div class="section-title">Redemption History</div>
+      <div class="history-filters">
+        <select id="filter-emp" onchange="renderHistory()">
+          <option value="">All Employees</option>
+        </select>
+        <select id="filter-sort" onchange="renderHistory()">
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="cost-high">Highest Cost</option>
+          <option value="cost-low">Lowest Cost</option>
+        </select>
+      </div>
+      <div class="history-table">
+        <div class="history-table-header">
+          <div>Prize</div>
+          <div>Employee</div>
+          <div>Cost</div>
+          <div>Date &amp; Time</div>
+        </div>
+        <div id="history-rows"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="view" id="view-admin">
+
+    <!-- Password gate -->
+    <div class="pw-overlay" id="pw-overlay">
+      <div class="pw-box">
+        <div class="lock-icon">🔐</div>
+        <h2>Admin Access</h2>
+        <p>Enter the admin password to manage employees, points, and prizes.</p>
+        <div class="pw-input-wrap">
+          <input type="password" id="pw-input" placeholder="Enter password"
+            onkeydown="if(event.key==='Enter') checkPassword()">
+          <button class="pw-toggle" onclick="togglePwVis()" title="Show/hide password">👁</button>
+        </div>
+        <div class="pw-error" id="pw-error"></div>
+        <button class="btn-primary" onclick="checkPassword()">Unlock Admin</button>
+        <div class="pw-hint">Default password: <strong>admin123</strong></div>
+      </div>
+    </div>
+
+    <!-- Unlocked admin content -->
+    <div class="admin-content" id="admin-content">
+      <div class="admin-header-bar">
+        <div class="store-header" style="margin-bottom:0">
+          <h1><em>Admin</em> panel</h1>
+          <p>Manage employees, points, and prizes.</p>
+        </div>
+        <button class="lock-btn" onclick="lockAdmin()">🔒 Lock Admin</button>
+      </div>
+
+      <div class="admin-grid">
+
+        <div class="admin-card">
+          <h3>👤 Add Employee</h3>
+          <div class="form-group">
+            <label>Name</label>
+            <input type="text" id="new-emp-name" placeholder="e.g. Jordan Smith">
+          </div>
+          <div class="form-group">
+            <label>Starting Points</label>
+            <input type="number" id="new-emp-pts" placeholder="0" min="0">
+          </div>
+          <button class="btn-primary" onclick="addEmployee()">Add Employee</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>⭐ Adjust Points</h3>
+          <div class="form-group">
+            <label>Employee</label>
+            <select id="adjust-emp">
+              <option value="">— Select employee —</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Points to Add (negative to subtract)</label>
+            <input type="number" id="adjust-pts" placeholder="e.g. 50 or -25">
+          </div>
+          <button class="btn-primary" onclick="adjustPoints()">Update Points</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>🎁 Add Prize</h3>
+          <div class="form-group">
+            <label>Prize Name</label>
+            <input type="text" id="new-prize-name" placeholder="e.g. Amazon Gift Card">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="new-prize-desc" placeholder="Short description..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Point Cost</label>
+            <input type="number" id="new-prize-cost" placeholder="e.g. 200" min="1">
+          </div>
+          <div class="form-group">
+            <label>Emoji Icon</label>
+            <input type="text" id="new-prize-emoji" placeholder="🎁" maxlength="2">
+          </div>
+          <button class="btn-primary" onclick="addPrize()">Add Prize</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>📋 Current Employees</h3>
+          <div class="emp-list" id="admin-emp-list"></div>
+        </div>
+
+        <div class="admin-card full-width">
+          <h3>🏪 Current Prizes</h3>
+          <div id="admin-prize-list"></div>
+        </div>
+
+        <div class="admin-card full-width">
+          <h3>🔑 Change Admin Password</h3>
+          <div class="change-pw-row">
+            <input type="password" id="new-pw-input" placeholder="New password">
+            <input type="password" id="new-pw-confirm" placeholder="Confirm new password">
+            <button onclick="changePassword()">Update Password</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const AVATAR_COLORS = ['#845ef7','#339af0','#20c997','#f76707','#e64980','#74c0fc','#a9e34b','#ffa94d'];
+
+let adminPassword = 'admin123';
+let adminUnlocked = false;
+
+let state = {
+  employees: [
+    { id: 1, name: 'Alex Rivera',    points: 340, color: '#845ef7' },
+    { id: 2, name: 'Jordan Lee',     points: 210, color: '#339af0' },
+    { id: 3, name: 'Sam Nguyen',     points: 480, color: '#20c997' },
+    { id: 4, name: 'Taylor Brooks',  points: 125, color: '#f76707' },
+    { id: 5, name: 'Morgan Chen',    points: 390, color: '#e64980' },
+  ],
+  prizes: [
+    { id: 1, name: '$10 Coffee Gift Card', desc: 'Treat yourself to your favorite brew.', cost: 100, emoji: '☕' },
+    { id: 2, name: '$25 Amazon Gift Card', desc: 'Shop anything you like on Amazon.', cost: 200, emoji: '📦' },
+    { id: 3, name: 'Extra PTO Day',        desc: 'Take a well-deserved day off on us.', cost: 350, emoji: '🌴' },
+    { id: 4, name: 'Team Lunch Choice',    desc: "You pick where the whole team eats.", cost: 250, emoji: '🍕' },
+    { id: 5, name: 'Company Swag Pack',    desc: 'Hoodie, water bottle, and stickers.', cost: 150, emoji: '🎽' },
+    { id: 6, name: 'Spa & Wellness Card',  desc: '$50 toward any spa or wellness service.', cost: 400, emoji: '💆' },
+  ],
+  history: [],
+  selectedEmployee: null,
+  nextEmpId: 6,
+  nextPrizeId: 7,
+};
+
+// ── VIEWS ──
+function switchView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'leaderboard') { renderLeaderboard(); renderHistory(); }
+  if (name === 'admin') renderAdminGate();
+}
+
+// ── ADMIN PASSWORD ──
+function renderAdminGate() {
+  if (adminUnlocked) {
+    document.getElementById('pw-overlay').style.display = 'none';
+    document.getElementById('admin-content').classList.add('unlocked');
+    renderAdmin();
+  } else {
+    document.getElementById('pw-overlay').style.display = 'flex';
+    document.getElementById('admin-content').classList.remove('unlocked');
+    document.getElementById('pw-input').value = '';
+    document.getElementById('pw-error').textContent = '';
+  }
+}
+
+function checkPassword() {
+  const val = document.getElementById('pw-input').value;
+  if (val === adminPassword) {
+    adminUnlocked = true;
+    renderAdminGate();
+  } else {
+    const inp = document.getElementById('pw-input');
+    inp.classList.remove('shake');
+    void inp.offsetWidth;
+    inp.classList.add('shake');
+    document.getElementById('pw-error').textContent = 'Incorrect password. Try again.';
+    inp.value = '';
+    setTimeout(() => inp.classList.remove('shake'), 500);
+  }
+}
+
+function lockAdmin() {
+  adminUnlocked = false;
+  renderAdminGate();
+  showToast('Admin locked 🔒');
+}
+
+function togglePwVis() {
+  const inp = document.getElementById('pw-input');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function changePassword() {
+  const np = document.getElementById('new-pw-input').value;
+  const nc = document.getElementById('new-pw-confirm').value;
+  if (!np) { showToast('Enter a new password.', true); return; }
+  if (np !== nc) { showToast('Passwords do not match.', true); return; }
+  adminPassword = np;
+  document.getElementById('new-pw-input').value = '';
+  document.getElementById('new-pw-confirm').value = '';
+  showToast('🔑 Password updated!');
+}
+
+// ── STORE ──
+function renderStore() {
+  const sel = document.getElementById('emp-select');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">— Select your name —</option>';
+  state.employees.forEach(e => {
+    const opt = document.createElement('option');
+    opt.value = e.id;
+    opt.textContent = e.name;
+    if (e.id == prev) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  updateSelectedEmployee();
+}
+
+function updateSelectedEmployee() {
+  const id = parseInt(document.getElementById('emp-select').value);
+  state.selectedEmployee = state.employees.find(e => e.id === id) || null;
+  document.getElementById('current-pts').textContent = state.selectedEmployee ? state.selectedEmployee.points : '—';
+  renderPrizes();
+}
+
+function renderPrizes() {
+  const grid = document.getElementById('prize-grid');
+  const emp = state.selectedEmployee;
+  grid.innerHTML = state.prizes.map(p => {
+    const canAfford = emp && emp.points >= p.cost;
+    const noEmp = !emp;
+    return `
+      <div class="prize-card">
+        <div class="prize-img">${p.emoji}</div>
+        <div class="prize-info">
+          <div class="prize-name">${p.name}</div>
+          <div class="prize-desc">${p.desc}</div>
+          <div class="prize-footer">
+            <div class="prize-cost">${p.cost} <span>pts</span></div>
+            <button class="redeem-btn"
+              ${noEmp || !canAfford ? 'disabled' : ''}
+              onclick="redeem(${p.id})"
+            >${noEmp ? 'Select user' : canAfford ? 'Redeem' : 'Need more pts'}</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function redeem(prizeId) {
+  const emp = state.selectedEmployee;
+  const prize = state.prizes.find(p => p.id === prizeId);
+  if (!emp || !prize || emp.points < prize.cost) return;
+
+  const empRef = state.employees.find(e => e.id === emp.id);
+  empRef.points -= prize.cost;
+  state.selectedEmployee = empRef;
+
+  state.history.unshift({
+    id: Date.now(),
+    prizeName: prize.name,
+    prizeEmoji: prize.emoji,
+    empId: emp.id,
+    empName: emp.name,
+    cost: prize.cost,
+    date: new Date(),
+  });
+
+  document.getElementById('current-pts').textContent = empRef.points;
+  renderPrizes();
+  showToast(`${prize.emoji} Redeemed "${prize.name}" for ${emp.name}!`);
+}
+
+// ── LEADERBOARD ──
+function renderLeaderboard() {
+  const sorted = [...state.employees].sort((a, b) => b.points - a.points);
+  const max = sorted[0]?.points || 1;
+
+  document.getElementById('lb-list').innerHTML = sorted.map((e, i) => {
+    const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+    const initials = e.name.split(' ').map(w => w[0]).join('');
+    return `
+      <div class="lb-row">
+        <div class="lb-rank ${rankClass}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</div>
+        <div style="background:${e.color}20;color:${e.color};font-family:'Syne',sans-serif;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:0.9rem;">${initials}</div>
+        <div class="lb-name">${e.name}</div>
+        <div class="lb-pts">${e.points} pts</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('bar-chart').innerHTML = sorted.map(e => `
+    <div class="bar-row">
+      <div class="bar-label">${e.name.split(' ')[0]}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${Math.round(e.points/max*100)}%;background:linear-gradient(90deg,${e.color},${e.color}aa);"></div>
+      </div>
+      <div class="bar-val" style="color:${e.color}">${e.points}</div>
+    </div>`).join('');
+}
+
+// ── HISTORY ──
+function renderHistory() {
+  const filterEmp = document.getElementById('filter-emp');
+  const prevFilter = filterEmp.value;
+  filterEmp.innerHTML = '<option value="">All Employees</option>';
+  state.employees.forEach(e => {
+    const o = document.createElement('option');
+    o.value = e.id; o.textContent = e.name;
+    if (e.id == prevFilter) o.selected = true;
+    filterEmp.appendChild(o);
+  });
+
+  let rows = [...state.history];
+  const empFilter = parseInt(filterEmp.value);
+  if (empFilter) rows = rows.filter(r => r.empId === empFilter);
+
+  const sort = document.getElementById('filter-sort').value;
+  if (sort === 'oldest') rows.sort((a, b) => new Date(a.date) - new Date(b.date));
+  else if (sort === 'cost-high') rows.sort((a, b) => b.cost - a.cost);
+  else if (sort === 'cost-low') rows.sort((a, b) => a.cost - b.cost);
+
+  const container = document.getElementById('history-rows');
+  if (rows.length === 0) {
+    container.innerHTML = `<div class="history-empty">No redemptions yet — go spend some points! 🎉</div>`;
+    return;
+  }
+
+  container.innerHTML = rows.map(r => {
+    const d = new Date(r.date);
+    const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const timeStr = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return `
+      <div class="history-row">
+        <div class="history-prize">${r.prizeEmoji} ${r.prizeName}</div>
+        <div class="history-emp">${r.empName}</div>
+        <div class="history-cost">−${r.cost} pts</div>
+        <div class="history-date">${dateStr} · ${timeStr}</div>
+      </div>`;
+  }).join('');
+}
+
+// ── ADMIN ──
+function renderAdmin() {
+  const adjSel = document.getElementById('adjust-emp');
+  const prev = adjSel.value;
+  adjSel.innerHTML = '<option value="">— Select employee —</option>';
+  state.employees.forEach(e => {
+    const o = document.createElement('option');
+    o.value = e.id; o.textContent = e.name;
+    if (e.id == prev) o.selected = true;
+    adjSel.appendChild(o);
+  });
+
+  document.getElementById('admin-emp-list').innerHTML = state.employees.map(e => `
+    <div class="emp-item">
+      <div style="background:${e.color}20;color:${e.color};font-family:'Syne',sans-serif;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:700;flex-shrink:0;">${e.name.split(' ').map(w=>w[0]).join('')}</div>
+      <div class="emp-item-name">${e.name}</div>
+      <div class="emp-item-pts">${e.points} <span>pts</span></div>
+    </div>`).join('');
+
+  document.getElementById('admin-prize-list').innerHTML = state.prizes.map(p => `
+    <div class="prize-admin-row">
+      <div class="prize-admin-emoji">${p.emoji}</div>
+      <div class="prize-admin-name">${p.name}</div>
+      <div class="prize-admin-cost">${p.cost} pts</div>
+      <button class="remove-btn" onclick="removePrize(${p.id})">Remove</button>
+    </div>`).join('');
+}
+
+function addEmployee() {
+  const name = document.getElementById('new-emp-name').value.trim();
+  const pts  = parseInt(document.getElementById('new-emp-pts').value) || 0;
+  if (!name) { showToast('Please enter a name.', true); return; }
+  const color = AVATAR_COLORS[state.employees.length % AVATAR_COLORS.length];
+  state.employees.push({ id: state.nextEmpId++, name, points: pts, color });
+  document.getElementById('new-emp-name').value = '';
+  document.getElementById('new-emp-pts').value = '';
+  renderAdmin();
+  renderStore();
+  showToast(`👤 ${name} added!`);
+}
+
+function adjustPoints() {
+  const id  = parseInt(document.getElementById('adjust-emp').value);
+  const amt = parseInt(document.getElementById('adjust-pts').value);
+  if (!id) { showToast('Select an employee.', true); return; }
+  if (isNaN(amt)) { showToast('Enter a point amount.', true); return; }
+  const emp = state.employees.find(e => e.id === id);
+  emp.points = Math.max(0, emp.points + amt);
+  document.getElementById('adjust-pts').value = '';
+  renderAdmin();
+  renderStore();
+  showToast(`${amt >= 0 ? '+' : ''}${amt} pts → ${emp.name} (now ${emp.points})`);
+}
+
+function addPrize() {
+  const name  = document.getElementById('new-prize-name').value.trim();
+  const desc  = document.getElementById('new-prize-desc').value.trim();
+  const cost  = parseInt(document.getElementById('new-prize-cost').value);
+  const emoji = document.getElementById('new-prize-emoji').value.trim() || '🎁';
+  if (!name) { showToast('Enter a prize name.', true); return; }
+  if (!cost || cost < 1) { showToast('Enter a valid point cost.', true); return; }
+  state.prizes.push({ id: state.nextPrizeId++, name, desc: desc || 'A great reward!', cost, emoji });
+  document.getElementById('new-prize-name').value = '';
+  document.getElementById('new-prize-desc').value = '';
+  document.getElementById('new-prize-cost').value = '';
+  document.getElementById('new-prize-emoji').value = '';
+  renderAdmin();
+  renderPrizes();
+  showToast(`${emoji} "${name}" added to store!`);
+}
+
+function removePrize(id) {
+  state.prizes = state.prizes.filter(p => p.id !== id);
+  renderAdmin();
+  renderPrizes();
+  showToast('Prize removed.');
+}
+
+let toastTimer;
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = 'toast', 3000);
+}
+
+renderStore();
+</script>
+</body>
+</html>
